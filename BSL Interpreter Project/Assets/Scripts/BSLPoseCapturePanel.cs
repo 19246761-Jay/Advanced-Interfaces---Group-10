@@ -69,7 +69,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
             "Waiting for hand tracking. Show your signing hand to the headset.",
             new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.34f), 17f,
             new Color(0.75f, 0.86f, 0.94f), TextAlignmentOptions.Center);
-        feedbackText.enableWordWrapping = true;
+        feedbackText.textWrappingMode = TextWrappingModes.Normal;
     }
 
     private TMP_InputField CreateInputField(RectTransform parent)
