@@ -902,6 +902,8 @@ GameObject:
   - component: {fileID: 1793725110}
   - component: {fileID: 1793725109}
   - component: {fileID: 1793725108}
+  - component: {fileID: 2200000000}
+  - component: {fileID: 2200000001}
   m_Layer: 0
   m_Name: '[BuildingBlock] Camera Rig'
   m_TagString: Untagged
@@ -1226,6 +1228,41 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &2200000000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1793725107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ee529a6336241b59e77b6c09cd9c919, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  hand: 1
+  maxPoseDistance: 0.35
+  minimumClassGap: 0.035
+  minimumConfidence: 0.4
+  outputIntervalSeconds: 0.2
+  initialTemplateJson: {fileID: 0}
+  captureLabel:
+  onRecognitionJson:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &2200000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1793725107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54c71a8efc124b2085de61f0fa43277e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  sceneName: BSLInterface
 --- !u!81 &2146460363
 AudioListener:
   m_ObjectHideFlags: 0
