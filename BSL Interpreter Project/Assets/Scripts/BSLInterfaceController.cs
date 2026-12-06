@@ -79,4 +79,35 @@ public class BSLInterfaceController : MonoBehaviour
         if (statusText != null)
             statusText.text = "Status: waiting for hand tracking";
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Visual Test/1 - Recognised A")]
+    private void TestRecognisedA()
+    {
+        UpdateRecognition(
+            "{\"label\":\"TEST A\",\"confidence\":0.94,\"status\":\"recognised\"}");
+    }
+
+    [ContextMenu("Visual Test/2 - Recognised B")]
+    private void TestRecognisedB()
+    {
+        UpdateRecognition(
+            "{\"label\":\"TEST B\",\"confidence\":0.87,\"status\":\"recognised\"}");
+    }
+
+    [ContextMenu("Visual Test/3 - Unrecognised")]
+    private void TestUnrecognised()
+    {
+        UpdateRecognition(
+            "{\"label\":\"UNKNOWN\",\"confidence\":0.25,\"status\":\"unrecognised\"}");
+    }
+
+    [ContextMenu("Visual Test/4 - Waiting for tracking")]
+    private void TestWaiting()
+    {
+        UpdateRecognition(
+            "{\"label\":\"UNKNOWN\",\"confidence\":0.0,\"status\":\"waiting for hand tracking\"}");
+    }
+#endif
+
 }
