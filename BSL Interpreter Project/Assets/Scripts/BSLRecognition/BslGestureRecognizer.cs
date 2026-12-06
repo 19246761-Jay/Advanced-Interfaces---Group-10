@@ -450,5 +450,104 @@ namespace BSLRecognition
                 Debug.LogError("BSL recognition: could not save pose templates: " + exception.Message, this);
             }
         }
+
+
+#if UNITY_EDITOR
+        [ContextMenu("Test Simulated Recognition")]
+        private void TestSimulatedRecognition()
+        {
+            // Preserve the original recognition state.
+            TemplateLibrary originalLibrary = library;
+            bool originalHasPose = hasLatestPose;
+            Handedness originalHand = latestHandedness;
+            float[] originalPoints = (float[])latestPoints.Clone();
+
+            try
+            {
+                // Use temporary templates without saving to disk.
+                library = new TemplateLibrary();
+
+                float[] poseA = new float[63];
+                poseA[15] = 0.08f;
+                poseA[51] = -0.08f;
+                poseA[24] = 0.04f;
+                poseA[25] = 0.12f;
+
+                if (!BslPoseClassifier.TryNormalisePose(
+                    poseA, out float[] featuresA))
+                {
+                    Debug.LogError("Test pose normalisation failed.");
+                    return;
+                }
+
+                float[] featuresB = (float[])featuresA.Clone();
+
+                for (int i = 3; i < featuresB.Length; i++)
+                {
+                    featuresB[i] += 1f;
+                }
+
+                latestHandedness = Handedness.Right;
+
+                library.templates.Add(new PoseTemplate
+                {
+                    label = "TEST A",
+                    hand = (int)latestHandedness,
+                    points = featuresA
+                });
+
+                library.templates.Add(new PoseTemplate
+                {
+                    label = "TEST B",
+                    hand = (int)latestHandedness,
+                    points = featuresB
+                });
+
+                // Test 1: No hand tracking.
+                hasLatestPose = false;
+                RecogniseLatestPose();
+                Debug.Log("TEST 1 - No tracking: " + CurrentResultJson);
+
+                // Test 2: Recognise the first reference pose.
+                hasLatestPose = true;
+                Array.Copy(featuresA, latestPoints, featuresA.Length);
+                RecogniseLatestPose();
+                Debug.Log("TEST 2 - Match A: " + CurrentResultJson);
+
+                // Test 3: Recognise the second reference pose.
+                Array.Copy(featuresB, latestPoints, featuresB.Length);
+                RecogniseLatestPose();
+                Debug.Log("TEST 3 - Match B: " + CurrentResultJson);
+
+                // Test 4: Reject an ambiguous pose.
+                for (int i = 0; i < latestPoints.Length; i++)
+                {
+                    latestPoints[i] =
+                        (featuresA[i] + featuresB[i]) / 2f;
+                }
+
+                RecogniseLatestPose();
+                Debug.Log("TEST 4 - Unknown: " + CurrentResultJson);
+
+                // Test 5: No available reference samples.
+                library.templates.Clear();
+                RecogniseLatestPose();
+                Debug.Log("TEST 5 - No samples: " + CurrentResultJson);
+            }
+            finally
+            {
+                // Restore genuine recognition data.
+                library = originalLibrary;
+                hasLatestPose = originalHasPose;
+                latestHandedness = originalHand;
+
+                Array.Copy(originalPoints, latestPoints,
+                    originalPoints.Length);
+
+                RecogniseLatestPose();
+            }
+        }
+#endif
+
     }
 }
