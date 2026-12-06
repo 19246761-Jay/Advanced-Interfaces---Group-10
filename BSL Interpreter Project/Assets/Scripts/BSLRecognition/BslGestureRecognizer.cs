@@ -86,7 +86,6 @@ namespace BSLRecognition
 
         private XRHandSubsystem handSubsystem;
         private TemplateLibrary library = new TemplateLibrary();
-        private readonly Vector3[] jointPositionBuffer = new Vector3[JointIds.Length];
         private readonly float[] latestPoints = new float[JointIds.Length * 3];
         private Handedness latestHandedness;
         private bool hasLatestPose;
@@ -204,33 +203,36 @@ namespace BSLRecognition
             if (!trackedHand.isTracked)
                 return false;
 
+            float[] rawPoints =
+                new float[BslPoseClassifier.FeatureCount];
+
+            // Extract the coordinates of each tracked joint.
             for (int i = 0; i < JointIds.Length; i++)
             {
                 XRHandJoint joint = trackedHand.GetJoint(JointIds[i]);
+
                 if (!joint.TryGetPose(out Pose pose))
                     return false;
 
-                jointPositionBuffer[i] = pose.position;
-            }
-
-            // Normalize translation and hand size, while retaining hand orientation for signs
-            // where palm direction changes the meaning.
-            Vector3 wrist = jointPositionBuffer[0];
-            float scale = Vector3.Distance(jointPositionBuffer[5], jointPositionBuffer[17]);
-            if (scale < 0.001f)
-                return false;
-
-            for (int i = 0; i < jointPositionBuffer.Length; i++)
-            {
-                Vector3 point = (jointPositionBuffer[i] - wrist) / scale;
                 int offset = i * 3;
-                latestPoints[offset] = point.x;
-                latestPoints[offset + 1] = point.y;
-                latestPoints[offset + 2] = point.z;
+
+                rawPoints[offset] = pose.position.x;
+                rawPoints[offset + 1] = pose.position.y;
+                rawPoints[offset + 2] = pose.position.z;
             }
+
+            // Delegate normalisation to the independent classifier.
+            if (!BslPoseClassifier.TryNormalisePose(
+                rawPoints, out float[] features))
+            {
+                return false;
+            }
+
+            Array.Copy(features, latestPoints, features.Length);
 
             return true;
         }
+
 
         private void RecogniseLatestPose()
         {
@@ -277,17 +279,23 @@ namespace BSLRecognition
                 }
             }
 
-            Candidate best = candidates[bestIndex];
-            float distanceConfidence = Mathf.Clamp01(1f - best.distance / maxPoseDistance);
-            float classGap = secondIndex < 0 ? float.PositiveInfinity : candidates[secondIndex].distance - best.distance;
-            float gapConfidence = float.IsInfinity(classGap)
-                ? 1f
-                : Mathf.Clamp01(classGap / Mathf.Max(minimumClassGap, 0.001f));
-            float confidence = Mathf.Round(distanceConfidence * (0.75f + 0.25f * gapConfidence) * 100f) / 100f;
 
-            bool recognised = best.distance <= maxPoseDistance &&
-                              confidence >= minimumConfidence &&
-                              (secondIndex < 0 || classGap >= minimumClassGap);
+            Candidate best = candidates[bestIndex];
+
+            // Infinity indicates that no competing sign exists.
+            float secondDistance = secondIndex < 0
+                ? float.PositiveInfinity
+                : candidates[secondIndex].distance;
+
+            // Delegate confidence scoring and rejection.
+            bool recognised = BslPoseClassifier.EvaluateMatch(
+                best.distance,
+                secondDistance,
+                maxPoseDistance,
+                minimumClassGap,
+                minimumConfidence,
+                out float confidence);
+
             Publish(recognised ? best.label : "UNKNOWN", confidence,
                 recognised ? "recognised" : "unrecognised", false);
         }
@@ -305,14 +313,7 @@ namespace BSLRecognition
 
         private static float FeatureDistance(float[] first, float[] second)
         {
-            double sum = 0d;
-            for (int i = 0; i < first.Length; i++)
-            {
-                double difference = first[i] - second[i];
-                sum += difference * difference;
-            }
-
-            return Mathf.Sqrt((float)(sum / first.Length));
+            return BslPoseClassifier.CalculateDistance(first, second);
         }
 
         private void Publish(string label, float confidence, string status, bool force)
