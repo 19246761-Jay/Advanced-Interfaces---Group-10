@@ -103,7 +103,7 @@ namespace BSLRecognition
         private void Awake()
         {
             LoadTemplates();
-            Publish("UNKNOWN", 0f, "unrecognised", true);
+            Publish("UNKNOWN", 0f, "waiting for hand tracking", true);
         }
 
         private void OnEnable()
@@ -238,7 +238,7 @@ namespace BSLRecognition
         {
             if (!hasLatestPose)
             {
-                Publish("UNKNOWN", 0f, "unrecognised", false);
+                Publish("UNKNOWN", 0f, "waiting for hand tracking", false);
                 return;
             }
 
@@ -260,7 +260,7 @@ namespace BSLRecognition
 
             if (candidates.Count == 0)
             {
-                Publish("UNKNOWN", 0f, "unrecognised", false);
+                Publish("UNKNOWN", 0f, "no reference samples for this hand", false);
                 return;
             }
 

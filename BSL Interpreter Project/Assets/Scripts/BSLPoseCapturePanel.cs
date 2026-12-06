@@ -51,7 +51,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         panelRect.anchorMin = new Vector2(0f, 0f);
         panelRect.anchorMax = new Vector2(1f, 0f);
         panelRect.pivot = new Vector2(0.5f, 0f);
-        panelRect.anchoredPosition = new Vector2(0f, 18f);
+        panelRect.anchoredPosition = new Vector2(0f, -100f);
         panelRect.sizeDelta = new Vector2(0f, 205f);
 
         Image panelImage = panelObject.GetComponent<Image>();
