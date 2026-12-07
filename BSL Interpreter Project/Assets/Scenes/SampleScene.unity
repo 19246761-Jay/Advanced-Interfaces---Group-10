@@ -1317,44 +1317,6 @@ AudioListener:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2146460360}
   m_Enabled: 1
-<<<<<<< Updated upstream
-=======
---- !u!114 &2200000000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1793725107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ee529a6336241b59e77b6c09cd9c919, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  hand: 1
-  maxPoseDistance: 0.35
-  minimumClassGap: 0.035
-  minimumConfidence: 0.4
-  outputIntervalSeconds: 0.2
-  initialTemplateJson: {fileID: 0}
-  captureLabel: 
-  onRecognitionJson:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &2200000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1793725107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 54c71a8efc124b2085de61f0fa43277e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  sceneName: BSLInterface
->>>>>>> Stashed changes
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
