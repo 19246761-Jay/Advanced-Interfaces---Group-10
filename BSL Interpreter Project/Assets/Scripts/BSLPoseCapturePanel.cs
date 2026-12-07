@@ -2,6 +2,7 @@ using BSLRecognition;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections;
 
 /// <summary>Builds a small in-headset panel for collecting labelled pose samples.</summary>
 public sealed class BSLPoseCapturePanel : MonoBehaviour
@@ -12,6 +13,17 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
     private TMP_InputField labelInput;
     private TMP_Text feedbackText;
     private float showFeedbackUntil;
+    [SerializeField]
+    private string[] presetLabels =
+{
+    "SIGN A", "SIGN B", "SIGN C"
+};
+
+    [SerializeField] private float captureDelay = 5f;
+
+    private int selectedLabelIndex;
+    private bool isCapturing;
+    private Button captureButton;
 
     private void Start()
     {
@@ -32,7 +44,8 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
 
     private void Update()
     {
-        if (feedbackText == null || Time.unscaledTime < showFeedbackUntil)
+        if (feedbackText == null || isCapturing ||
+            Time.unscaledTime < showFeedbackUntil)
             return;
 
         if (recognizer == null)
@@ -51,7 +64,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         panelRect.anchorMin = new Vector2(0f, 0f);
         panelRect.anchorMax = new Vector2(1f, 0f);
         panelRect.pivot = new Vector2(0.5f, 0f);
-        panelRect.anchoredPosition = new Vector2(0f, -100f);
+        panelRect.anchoredPosition = new Vector2(0f, 0f);
         panelRect.sizeDelta = new Vector2(0f, 205f);
 
         Image panelImage = panelObject.GetComponent<Image>();
@@ -63,7 +76,28 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
             new Color(0.92f, 0.97f, 1f), TextAlignmentOptions.Center);
 
         labelInput = CreateInputField(panelRect);
-        CreateButton(panelRect, "Capture Sample", new Vector2(0.68f, 0.40f), new Vector2(0.95f, 0.72f), CaptureSample);
+
+        RectTransform inputRect = labelInput.GetComponent<RectTransform>();
+        inputRect.anchorMin = new Vector2(0.15f, 0.40f);
+        inputRect.anchorMax = new Vector2(0.50f, 0.72f);
+
+        CreateButton(panelRect, "<",
+            new Vector2(0.04f, 0.40f),
+            new Vector2(0.13f, 0.72f),
+            () => ChangeLabel(-1));
+
+        CreateButton(panelRect, ">",
+            new Vector2(0.52f, 0.40f),
+            new Vector2(0.61f, 0.72f),
+            () => ChangeLabel(1));
+
+        captureButton = CreateButton(panelRect, "Capture Sample",
+            new Vector2(0.64f, 0.40f),
+            new Vector2(0.96f, 0.72f),
+            CaptureSample);
+
+        if (presetLabels != null && presetLabels.Length > 0)
+            labelInput.text = presetLabels[0];
 
         feedbackText = CreateText(panelRect, "Capture feedback",
             "Waiting for hand tracking. Show your signing hand to the headset.",
@@ -131,7 +165,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         return text;
     }
 
-    private void CreateButton(RectTransform parent, string caption, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction onClick)
+    private Button CreateButton(RectTransform parent, string caption, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction onClick)
     {
         var buttonObject = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
         buttonObject.transform.SetParent(parent, false);
@@ -151,6 +185,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         TMP_Text label = CreateText(rect, "Button Label", caption, Vector2.zero, Vector2.one,
             20f, Color.white, TextAlignmentOptions.Center);
         label.raycastTarget = false;
+        return button;
     }
 
     private static TMP_Text CreateText(RectTransform parent, string objectName, string value,
@@ -174,20 +209,77 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         return text;
     }
 
+    private void ChangeLabel(int direction)
+    {
+        if (isCapturing || presetLabels == null ||
+            presetLabels.Length == 0)
+            return;
+
+        selectedLabelIndex =
+            (selectedLabelIndex + direction + presetLabels.Length)
+            % presetLabels.Length;
+
+        labelInput.text = presetLabels[selectedLabelIndex];
+    }
+
     private void CaptureSample()
     {
+        if (isCapturing)
+            return;
+
         if (recognizer == null)
             recognizer = FindFirstObjectByType<BslGestureRecognizer>();
 
         if (recognizer == null)
         {
-            ShowMessage("The recognizer is not available in this scene.");
+            ShowMessage("The recognizer is not available.");
             return;
         }
 
-        string message;
-        recognizer.TryCaptureTemplate(labelInput != null ? labelInput.text : "", out message);
-        ShowMessage(message);
+        string label = labelInput != null
+            ? labelInput.text.Trim()
+            : "";
+
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            ShowMessage("Select or enter a sign label first.");
+            return;
+        }
+
+        StartCoroutine(CaptureAfterDelay(label));
+    }
+
+    private IEnumerator CaptureAfterDelay(string label)
+    {
+        isCapturing = true;
+        captureButton.interactable = false;
+        labelInput.interactable = false;
+
+        float remaining = captureDelay;
+
+        while (remaining > 0f)
+        {
+            feedbackText.text =
+                $"Prepare {label} - capturing in " +
+                $"{Mathf.CeilToInt(remaining)} seconds...";
+
+            yield return null;
+            remaining -= Time.unscaledDeltaTime;
+        }
+
+        if (recognizer != null && recognizer.HasTrackedPose)
+        {
+            recognizer.TryCaptureTemplate(label, out string message);
+            ShowMessage(message);
+        }
+        else
+        {
+            ShowMessage("Capture failed: no tracked hand. Try again.");
+        }
+
+        isCapturing = false;
+        captureButton.interactable = true;
+        labelInput.interactable = true;
     }
 
     private void ShowMessage(string message)
