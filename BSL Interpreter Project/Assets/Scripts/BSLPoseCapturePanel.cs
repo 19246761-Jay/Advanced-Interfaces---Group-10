@@ -16,7 +16,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
     [SerializeField]
     private string[] presetLabels =
 {
-    "SIGN A", "SIGN B", "SIGN C"
+    "GOOD", "LETTER C", "FIVE"
 };
 
     [SerializeField] private float captureDelay = 5f;
@@ -24,6 +24,7 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
     private int selectedLabelIndex;
     private bool isCapturing;
     private Button captureButton;
+    private TMP_Text sampleCountText;
 
     private void Start()
     {
@@ -101,9 +102,23 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
 
         feedbackText = CreateText(panelRect, "Capture feedback",
             "Waiting for hand tracking. Show your signing hand to the headset.",
-            new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.34f), 17f,
+            new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.28f), 17f,
             new Color(0.75f, 0.86f, 0.94f), TextAlignmentOptions.Center);
         feedbackText.textWrappingMode = TextWrappingModes.Normal;
+        sampleCountText = CreateText(
+            panelRect,
+            "Sample Count",
+            "",
+            new Vector2(0.04f, 0.30f),
+            new Vector2(0.96f, 0.40f),
+            18f,
+            Color.white,
+            TextAlignmentOptions.Center);
+
+        labelInput.onValueChanged.AddListener(
+            _ => RefreshSampleCount());
+
+        RefreshSampleCount();
     }
 
     private TMP_InputField CreateInputField(RectTransform parent)
@@ -280,6 +295,21 @@ public sealed class BSLPoseCapturePanel : MonoBehaviour
         isCapturing = false;
         captureButton.interactable = true;
         labelInput.interactable = true;
+        RefreshSampleCount();
+    }
+    private void RefreshSampleCount()
+    {
+        if (sampleCountText == null || labelInput == null)
+            return;
+
+        string label = labelInput.text.Trim();
+
+        int count = recognizer != null &&
+            !string.IsNullOrWhiteSpace(label)
+            ? recognizer.GetTemplateCount(label)
+            : 0;
+
+        sampleCountText.text = $"Samples collected: {count}";
     }
 
     private void ShowMessage(string message)

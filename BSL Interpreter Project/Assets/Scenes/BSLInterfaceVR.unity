@@ -1911,9 +1911,9 @@ MonoBehaviour:
   targetCanvas: {fileID: 615751489}
   recognizer: {fileID: 2200000000}
   presetLabels:
-  - SIGN A
-  - SIGN B
-  - SIGN C
+  - GOOD
+  - LETTER C
+  - FIVE
   captureDelay: 5
 --- !u!114 &1568462832
 MonoBehaviour:
